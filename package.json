@@ -13,7 +13,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file=.env src/db/seed/index.ts",
-    "auth:generate": "npx @better-auth/cli generate --output src/db/schema/auth.ts"
+    "auth:generate": "auth generate --config src/lib/auth.ts --output src/db/schema/auth.ts -y"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
@@ -29,6 +29,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "auth": "1.7.28",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",

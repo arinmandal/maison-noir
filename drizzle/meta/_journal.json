@@ -15,6 +15,13 @@
       "when": 1795800647478,
       "tag": "0001_flawless_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795806035152,
+      "tag": "0002_reflective_sunspot",
+      "breakpoints": true
     }
   ]
 }

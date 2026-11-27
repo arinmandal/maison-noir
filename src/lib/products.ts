@@ -45,7 +45,16 @@ function toProduct(row: ProductRow): Product {
   };
 }
 
+/**
+ * Only slugs that exist in the catalog reach the per-slug cache, so requests
+ * for made-up slugs can't create unbounded cache entries or DB queries.
+ */
 export async function getProduct(slug: string): Promise<Product | undefined> {
+  if (!(await getProductSlugs()).includes(slug)) return undefined;
+  return getListedProduct(slug);
+}
+
+async function getListedProduct(slug: string): Promise<Product | undefined> {
   "use cache";
   cacheLife("hours");
   cacheTag("products", `product:${slug}`);
