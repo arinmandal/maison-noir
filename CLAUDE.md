@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Stack
+
+Next.js 16 (App Router, `src/` dir, `@/*` → `src/*`), React 19, TypeScript, Tailwind CSS 4, Better Auth, Drizzle ORM, Neon Postgres. npm is the package manager. The project is an eCommerce app ("Maison Noir").
+
+Next.js 16 differs from older versions (see AGENTS.md): check `node_modules/next/dist/docs/` before using Next APIs. Example: layouts use the generated global `LayoutProps<"/">` type, which only exists after `next typegen`/`next dev`/`next build`.
+
+## Commands
+
+- `npm run dev` / `npm run build` / `npm start`
+- `npm run lint` — ESLint (flat config, `eslint-config-next`)
+- `npm run typecheck` — runs `next typegen` then `tsc --noEmit` (plain `tsc` fails without generated route types)
+- `npm run auth:generate` — Better Auth CLI writes its tables to `src/db/schema/auth.ts`
+- `npm run db:generate` / `db:migrate` — drizzle-kit SQL migrations into `./drizzle`
+- `npm run db:push` / `db:studio`
+- `npm run db:seed` — replaces the catalog with `src/db/seed/data.ts`
+
+No test framework is configured.
+
+## Environment
+
+Copy `.env.example` to `.env`. `DATABASE_URL` (Neon pooled URL) is required: `src/db/index.ts` and `drizzle.config.ts` throw at import time if it is missing, so `next build` also needs it set. Also `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`. `.gitignore` ignores `.env*` except `.env.example`.
+
+## Design system
+
+All tokens and primitives live in `src/app/globals.css` (Tailwind v4, CSS-first; there is no `tailwind.config`). The default Tailwind color palette is removed (`--color-*: initial`), so use only the semantic colors (`ink`, `muted`, `subtle`, `paper`, `canvas`, `sand`, `line`, `line-strong`, `accent`, `danger`, `success`). Prefer the semantic text sizes (`text-display`, `text-heading-1/2`, `text-title`, `text-body`, `text-body-sm`, `text-caption`, `eyebrow`) and the primitives (`container-page`, `container-content`, `section`, `grid-products`, `rail`, `media-product`, `media-hero`, `btn` + `btn-primary|secondary|inverse|ghost` + `btn-sm|lg|block`, `btn-icon`, `link`, `link-reveal`, `link-muted`, `hairline`, `divider`) over ad-hoc values. Responsive spacing comes from CSS variables exposed as `gutter`, `section`, `header`, `grid` (e.g. `px-gutter`, `h-header`). Square corners everywhere except pill buttons. Light theme only.
+
+## Architecture
+
+- **DB**: `src/db/index.ts` exports a single `db` built with `drizzle-orm/neon-http` over `@neondatabase/serverless` (HTTP driver — no interactive transactions). It loads the full schema from `src/db/schema/index.ts`.
+- **Schema**: all tables live in `src/db/schema/` and must be re-exported from `src/db/schema/index.ts`; both the Drizzle client and `drizzle.config.ts` (`schema: "./src/db/schema"`) depend on that. Better Auth tables (`user`, `session`, `account`, `verification`) live in the generated `src/db/schema/auth.ts`: don't hand-edit it; after changing auth plugins re-run `npm run auth:generate`, then `db:generate` + `db:migrate`. Auth tables use Better Auth's own `text` ids, not uuids.
+- **Auth**: `src/lib/auth.ts` is the server `auth` instance (Drizzle adapter, `provider: "pg"`, passed the same schema object). `nextCookies()` must stay the last plugin. No sign-in methods are enabled yet. `src/lib/auth-client.ts` is the React client (`better-auth/react`). All auth HTTP traffic goes through the catch-all `src/app/api/auth/[...all]/route.ts` via `toNextJsHandler`.
+
+## Database conventions
+
+- **Migrations**: change schema in `src/db/schema/`, then `db:generate` and `db:migrate`. Review the generated SQL and commit `./drizzle`. Don't use `db:push` for real schema changes.
+- **Table style**: snake_case columns, `uuid` primary keys (`defaultRandom()`), `created_at`/`updated_at` as `timestamptz` (`updated_at` via `$onUpdate`). Invariants go in the DB as `check`/`unique` constraints (e.g. prices and quantities ≥ 0).
+- **Money** is integer cents (`price_cents`); convert to currency units only when mapping rows to app types.
+- **Stock** lives in `product_stock`: one row per size, or exactly one row with `size = null` for one-size products (unique `(product_id, size)` with `NULLS NOT DISTINCT`). It is inventory only. There are no product variants: don't add per-size price, SKU or images without a deliberate schema decision.
+- **Atomic writes**: the `neon-http` driver has no interactive transactions. Use `db.batch([...])` for multi-statement writes (the seed does this).
+- **Client/server split**: `src/lib/catalog.ts` holds client-safe types and pure helpers and must never import `db`. All catalog reads go through `src/lib/products.ts` (`import "server-only"`). It returns plain `Product`/`Collection` objects, not raw rows.
+- **Caching**: every DB read function starts with `"use cache"` + `cacheLife("hours")` + `cacheTag("products")`. Any code that writes catalog or stock data must call `revalidateTag("products")`. Reads on `ensureStatic = "navigation"` routes (e.g. `/products/[slug]`) must stay cached with expiry ≥ 5 min, or the build fails.
+- **Build needs a migrated, seeded DB**: `generateStaticParams` on `/products/[slug]` reads slugs at build time and must return at least one. Run `db:migrate` + `db:seed` before `next build`.

@@ -1,0 +1,120 @@
+import "server-only";
+
+import { asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
+
+import { db } from "@/db";
+import { categories, products, productStock } from "@/db/schema";
+import type { Collection, Product } from "@/lib/catalog";
+
+/**
+ * Catalog reads. Every function is cached (`hours` profile, tagged
+ * "products") so pages that use them still prerender; after changing catalog
+ * or stock rows, call `revalidateTag("products")` to refresh them.
+ */
+
+const withRelations = {
+  category: true as const,
+  stock: { orderBy: [asc(productStock.position)] },
+};
+
+type ProductRow = typeof products.$inferSelect & {
+  category: typeof categories.$inferSelect;
+  stock: (typeof productStock.$inferSelect)[];
+};
+
+function toProduct(row: ProductRow): Product {
+  const sized = row.stock.filter((s) => s.size !== null);
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: row.category.name,
+    categorySlug: row.category.slug,
+    categoryId: row.categoryId,
+    price: row.priceCents / 100,
+    images: row.images,
+    badge: row.badge ?? undefined,
+    color: row.color,
+    reference: row.reference,
+    description: row.description,
+    details: row.details,
+    ...(sized.length > 0
+      ? { sizes: sized.map((s) => ({ label: s.size!, stock: s.quantity })) }
+      : { stock: row.stock[0]?.quantity ?? 0 }),
+  };
+}
+
+export async function getProduct(slug: string): Promise<Product | undefined> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products", `product:${slug}`);
+
+  const row = await db.query.products.findFirst({
+    where: eq(products.slug, slug),
+    with: withRelations,
+  });
+  return row ? toProduct(row) : undefined;
+}
+
+export async function getProductSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db.select({ slug: products.slug }).from(products).orderBy(asc(products.createdAt));
+  return rows.map((r) => r.slug);
+}
+
+/** Products for the given slugs, in the order given; unknown slugs are skipped. */
+export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  if (slugs.length === 0) return [];
+  const rows = await db.query.products.findMany({
+    where: inArray(products.slug, slugs),
+    with: withRelations,
+  });
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  return slugs.flatMap((s) => {
+    const row = bySlug.get(s);
+    return row ? [toProduct(row)] : [];
+  });
+}
+
+/** Same-category products first, then the rest of the catalog. */
+export async function getRelatedProducts(
+  product: Pick<Product, "id" | "categoryId">,
+  limit = 4,
+): Promise<Product[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db.query.products.findMany({
+    where: ne(products.id, product.id),
+    orderBy: [desc(sql`${products.categoryId} = ${product.categoryId}`), asc(products.createdAt)],
+    limit,
+    with: withRelations,
+  });
+  return rows.map(toProduct);
+}
+
+/** Categories shown as tiles on the home page. */
+export async function getHomeCategories(): Promise<Collection[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db
+    .select()
+    .from(categories)
+    .where(eq(categories.featured, true))
+    .orderBy(asc(categories.position));
+  // A tile needs an image; skip featured categories that don't have one yet.
+  return rows.flatMap((c) =>
+    c.imageUrl ? [{ slug: c.slug, title: c.name, eyebrow: c.eyebrow ?? "", image: c.imageUrl }] : [],
+  );
+}

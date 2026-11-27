@@ -1,0 +1,463 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Maison Noir design system
+   Quiet luxury: white canvas, warm near-black ink, hairline borders,
+   restrained type, generous whitespace, imagery does the talking.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Static tokens
+   -------------------------------------------------------------------------- */
+@theme {
+  /* Colors: the default Tailwind palette is removed so only these exist. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-ink: #161412; /* primary text, primary button fill */
+  --color-ink-soft: #3b3733; /* hover state of ink surfaces */
+  --color-muted: #6c6761; /* secondary text, prices, meta */
+  --color-subtle: #9b958e; /* placeholders, disabled text */
+  --color-paper: #ffffff; /* page background */
+  --color-canvas: #f5f3f0; /* product image backdrop, quiet panels */
+  --color-sand: #ebe8e3; /* hover fill for light surfaces */
+  --color-line: #e4e0da; /* default hairline */
+  --color-line-strong: #c8c2b9; /* inputs, emphasized dividers */
+  --color-accent: #8a6f4a; /* sparing brass accent (badges, highlights) */
+  --color-danger: #a8321f;
+  --color-success: #2f6a3d;
+
+  /* Typography scale. Fluid sizes for editorial type; fixed sizes for UI. */
+  --text-display: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 400;
+
+  --text-heading-1: clamp(1.5rem, 1.25rem + 1.25vw, 2.25rem);
+  --text-heading-1--line-height: 1.15;
+  --text-heading-1--letter-spacing: -0.01em;
+  --text-heading-1--font-weight: 400;
+
+  --text-heading-2: clamp(1.25rem, 1.125rem + 0.6vw, 1.5rem);
+  --text-heading-2--line-height: 1.25;
+  --text-heading-2--letter-spacing: -0.005em;
+  --text-heading-2--font-weight: 400;
+
+  --text-title: 1rem;
+  --text-title--line-height: 1.4;
+  --text-title--font-weight: 500;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.5;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+
+  /* Uppercase, tracked label for nav, eyebrows, tabs, filters. */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0.1em;
+  --text-label--font-weight: 500;
+
+  /* Containers (max-w-*) */
+  --container-page: 100rem; /* 1600px: header, grids, wide layouts */
+  --container-content: 80rem; /* 1280px: standard content sections */
+  --container-prose: 42rem; /* long-form reading */
+  --container-narrow: 28rem; /* forms, auth, dialogs */
+
+  /* Radii: square by default; pill only for buttons/chips. */
+  --radius-button: 9999px;
+  --radius-field: 0;
+
+  /* Motion */
+  --ease-luxe: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive layout variables (change per breakpoint, exposed as spacing)
+   -------------------------------------------------------------------------- */
+:root {
+  --gutter: 1rem; /* horizontal page padding */
+  --section-y: 3rem; /* vertical rhythm between sections */
+  --header-h: 3.5rem;
+  --grid-gap: 0.5rem; /* product grid gap */
+  --duration: 250ms;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --gutter: 1.5rem;
+    --section-y: 4.5rem;
+    --grid-gap: 0.75rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --gutter: 2.5rem;
+    --section-y: 6rem;
+    --header-h: 4.5rem;
+    --grid-gap: 1rem;
+  }
+}
+
+@media (width >= 96rem) {
+  :root {
+    --gutter: 4rem;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* p-gutter, py-section, h-header, gap-grid, top-header, etc. */
+  --spacing-gutter: var(--gutter);
+  --spacing-section: var(--section-y);
+  --spacing-header: var(--header-h);
+  --spacing-grid: var(--grid-gap);
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: var(--header-h);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Layout primitives
+   -------------------------------------------------------------------------- */
+
+/* Centered page-width container with responsive gutters. */
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Narrower content container, same gutters. */
+@utility container-content {
+  width: 100%;
+  max-width: calc(var(--container-content) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Vertical section rhythm. */
+@utility section {
+  padding-block: var(--section-y);
+}
+
+/* Break out of a container to the viewport edges (heroes, editorial images). */
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Product grid: 2 → 3 → 4 columns, tight gaps. */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  row-gap: calc(var(--grid-gap) * 3);
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (width >= 80rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Horizontal scroll-snap rail (carousels on touch, overflow rows). */
+@utility rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 72%;
+  gap: var(--grid-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+  }
+
+  @media (width >= 48rem) {
+    grid-auto-columns: 40%;
+  }
+  @media (width >= 64rem) {
+    grid-auto-columns: calc((100% - var(--grid-gap) * 3) / 4);
+  }
+}
+
+/* Product imagery: portrait frame on a soft backdrop, image contained. */
+@utility media-product {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background-color: var(--color-canvas);
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+/* Editorial imagery: tall on mobile, cinematic on desktop, image covers. */
+@utility media-hero {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background-color: var(--color-canvas);
+
+  & > img,
+  & > video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (width >= 48rem) {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Type helpers
+   -------------------------------------------------------------------------- */
+@utility eyebrow {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  font-weight: var(--text-label--font-weight);
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Borders
+   -------------------------------------------------------------------------- */
+@utility hairline {
+  border-width: 1px;
+  border-color: var(--color-line);
+}
+
+@utility divider {
+  height: 1px;
+  width: 100%;
+  border: 0;
+  background-color: var(--color-line);
+}
+
+/* --------------------------------------------------------------------------
+   Links
+   -------------------------------------------------------------------------- */
+
+/* Inline text link: always underlined, thin and offset. */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--duration) var(--ease-luxe);
+
+  &:hover {
+    color: var(--color-muted);
+  }
+}
+
+/* Navigation link: no underline at rest, one draws in on hover/focus/current. */
+@utility link-reveal {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition: background-size var(--duration) var(--ease-luxe);
+
+  &:hover,
+  &:focus-visible,
+  &[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+}
+
+/* Quiet secondary link (footers, meta). */
+@utility link-muted {
+  color: var(--color-muted);
+  transition: color var(--duration) var(--ease-luxe);
+
+  &:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   Usage: `btn btn-primary`, `btn btn-secondary btn-sm`, `btn-icon`.
+   Size modifiers set variables, so they never conflict with the base.
+   -------------------------------------------------------------------------- */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: var(--btn-h, 3rem);
+  padding-inline: var(--btn-px, 1.75rem);
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration) var(--ease-luxe),
+    border-color var(--duration) var(--ease-luxe),
+    color var(--duration) var(--ease-luxe);
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+@utility btn-primary {
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+
+  &:hover {
+    background-color: var(--color-ink-soft);
+    border-color: var(--color-ink-soft);
+  }
+}
+
+@utility btn-secondary {
+  background-color: transparent;
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+
+  &:hover {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* For use over imagery. */
+@utility btn-inverse {
+  background-color: var(--color-paper);
+  border-color: var(--color-paper);
+  color: var(--color-ink);
+
+  &:hover {
+    background-color: var(--color-canvas);
+    border-color: var(--color-canvas);
+  }
+}
+
+@utility btn-ghost {
+  background-color: transparent;
+  color: var(--color-ink);
+
+  &:hover {
+    background-color: var(--color-canvas);
+  }
+}
+
+@utility btn-sm {
+  --btn-h: 2.5rem;
+  --btn-px: 1.25rem;
+}
+
+@utility btn-lg {
+  --btn-h: 3.5rem;
+  --btn-px: 2.25rem;
+}
+
+@utility btn-block {
+  width: 100%;
+}
+
+/* Round icon button with a 44px tap target (header icons, close, wishlist). */
+@utility btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-luxe);
+
+  &:hover {
+    background-color: var(--color-canvas);
+  }
+}

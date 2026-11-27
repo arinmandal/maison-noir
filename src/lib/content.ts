@@ -1,0 +1,37 @@
+/**
+ * Editorial content for the storefront: campaign imagery, featured collections
+ * and the hand-picked product rails. The catalog itself (products, categories,
+ * stock) lives in the database; see `src/lib/products.ts`.
+ */
+
+import type { Collection } from "@/lib/catalog";
+import { unsplash } from "@/lib/unsplash";
+
+export const images = {
+  hero: unsplash("1485968579580-b6d095142e6e"),
+  quietSeason: unsplash("1558769132-cb1aea458c5e"),
+  tailoring: unsplash("1507679799987-c73779587ccf"),
+  gifting: unsplash("1490481651871-ab68de25d43d"),
+};
+
+export const featuredCollections: Collection[] = [
+  { slug: "tailoring", title: "The Art of Tailoring", eyebrow: "Men's collection", image: images.tailoring },
+  { slug: "leather", title: "Leather, Reimagined", eyebrow: "The leather edit", image: unsplash("1520975954732-35dd22299614") },
+];
+
+/** Product slugs for the home page rails, in display order. */
+export const NEW_ARRIVAL_SLUGS = [
+  "atelier-top-handle",
+  "riviera-woven-tote",
+  "biker-jacket",
+  "open-knit-poncho",
+  "flora-pump",
+  "round-sunglasses",
+];
+
+export const LEATHER_GOODS_SLUGS = [
+  "envelope-chain-bag",
+  "jardin-bucket-bag",
+  "bifold-wallet",
+  "chain-hoops",
+];
