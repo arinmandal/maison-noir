@@ -22,6 +22,20 @@
       "when": 1795806035152,
       "tag": "0002_reflective_sunspot",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795877194738,
+      "tag": "0003_far_spitfire",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795877198558,
+      "tag": "0004_user_role_check",
+      "breakpoints": true
     }
   ]
 }

@@ -95,7 +95,7 @@ export function SiteHeader() {
           </ul>
           <div className="container-page flex flex-col gap-3 pb-10">
             <Link href="/account" className="btn btn-secondary btn-block" onClick={() => setOpen(false)}>
-              Sign in
+              Account
             </Link>
             <Link href="/contact" className="link-muted text-body-sm" onClick={() => setOpen(false)}>
               Client services: +1 (800) 555-0199
