@@ -37,6 +37,14 @@ export type Collection = {
   image: string;
 };
 
+/** A category with its products, for `/collections/[slug]`. */
+export type Category = {
+  slug: string;
+  name: string;
+  eyebrow?: string;
+  products: Product[];
+};
+
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 
 /** At or below this many units a product shows a low-stock notice. */
