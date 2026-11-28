@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
+import { SearchForm } from "@/components/search-form";
 
 const nav = [
   { href: "/collections/new", label: "New In" },
@@ -14,6 +15,7 @@ const nav = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -26,6 +28,13 @@ export function SiteHeader() {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSearchOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper">
       <div className="container-page grid h-header grid-cols-[1fr_auto_1fr] items-center">
@@ -36,7 +45,10 @@ export function SiteHeader() {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              setSearchOpen(false);
+              setOpen((v) => !v);
+            }}
           >
             {open ? <CloseIcon /> : <MenuIcon />}
           </button>
@@ -62,8 +74,18 @@ export function SiteHeader() {
         </Link>
 
         <div className="-mr-2.5 flex items-center justify-end">
-          <button type="button" className="btn-icon" aria-label="Search">
-            <SearchIcon />
+          <button
+            type="button"
+            className="btn-icon"
+            aria-label={searchOpen ? "Close search" : "Search"}
+            aria-expanded={searchOpen}
+            aria-controls="site-search"
+            onClick={() => {
+              setOpen(false);
+              setSearchOpen((v) => !v);
+            }}
+          >
+            {searchOpen ? <CloseIcon /> : <SearchIcon />}
           </button>
           <Link href="/account" className="btn-icon hidden sm:inline-flex" aria-label="Account">
             <UserIcon />
@@ -73,6 +95,24 @@ export function SiteHeader() {
           </Link>
         </div>
       </div>
+
+      {searchOpen && (
+        <>
+          <div
+            id="site-search"
+            className="absolute inset-x-0 top-full z-10 border-t border-line bg-paper"
+          >
+            <div className="container-page pt-4 pb-8 lg:pt-6 lg:pb-12">
+              <SearchForm autoFocus onSubmit={() => setSearchOpen(false)} />
+            </div>
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-full h-[calc(100dvh-var(--header-h))] bg-ink/20"
+            onClick={() => setSearchOpen(false)}
+          />
+        </>
+      )}
 
       {open && (
         <nav

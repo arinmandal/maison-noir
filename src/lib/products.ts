@@ -93,6 +93,22 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
   });
 }
 
+/**
+ * The whole catalog, newest first, for in-memory search. One cache entry, so
+ * search queries never create per-query cache entries or DB queries.
+ */
+export async function getAllProducts(): Promise<Product[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db.query.products.findMany({
+    orderBy: [desc(products.createdAt), asc(products.slug)],
+    with: withRelations,
+  });
+  return rows.map(toProduct);
+}
+
 /** The most recently added products, newest first. */
 export async function getNewArrivals(limit = 12): Promise<Product[]> {
   "use cache";
