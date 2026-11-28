@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { db } from "@/db";
 import { categories, products, productStock } from "@/db/schema";
-import type { Collection, Product } from "@/lib/catalog";
+import type { Category, Collection, Product } from "@/lib/catalog";
 
 /**
  * Catalog reads. Every function is cached (`hours` profile, tagged
@@ -93,6 +93,20 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
   });
 }
 
+/** The most recently added products, newest first. */
+export async function getNewArrivals(limit = 12): Promise<Product[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db.query.products.findMany({
+    orderBy: [desc(products.createdAt), asc(products.slug)],
+    limit,
+    with: withRelations,
+  });
+  return rows.map(toProduct);
+}
+
 /** Same-category products first, then the rest of the catalog. */
 export async function getRelatedProducts(
   product: Pick<Product, "id" | "categoryId">,
@@ -109,6 +123,47 @@ export async function getRelatedProducts(
     with: withRelations,
   });
   return rows.map(toProduct);
+}
+
+/**
+ * A category and its products, newest first. Like `getProduct`, only slugs
+ * that exist reach the per-slug cache.
+ */
+export async function getCategory(slug: string): Promise<Category | undefined> {
+  if (!(await getCategorySlugs()).includes(slug)) return undefined;
+  return getListedCategory(slug);
+}
+
+async function getListedCategory(slug: string): Promise<Category | undefined> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products", `category:${slug}`);
+
+  const row = await db.query.categories.findFirst({
+    where: eq(categories.slug, slug),
+    with: {
+      products: {
+        orderBy: [desc(products.createdAt), asc(products.slug)],
+        with: { stock: withRelations.stock },
+      },
+    },
+  });
+  if (!row) return undefined;
+  return {
+    slug: row.slug,
+    name: row.name,
+    eyebrow: row.eyebrow ?? undefined,
+    products: row.products.map((p) => toProduct({ ...p, category: row })),
+  };
+}
+
+export async function getCategorySlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+
+  const rows = await db.select({ slug: categories.slug }).from(categories).orderBy(asc(categories.position));
+  return rows.map((r) => r.slug);
 }
 
 /** Categories shown as tiles on the home page. */
