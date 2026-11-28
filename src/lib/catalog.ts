@@ -74,3 +74,48 @@ const priceFormat = new Intl.NumberFormat("en-US", {
 export function formatPrice(amount: number) {
   return priceFormat.format(amount);
 }
+
+/** Longest query the search page acts on; longer input is truncated. */
+export const MAX_QUERY_LENGTH = 100;
+
+/** Lowercase, strip accents and collapse whitespace, so "Épaule" matches "epaule". */
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Drop a trailing plural "s" so "jackets" matches "jacket". */
+function stem(term: string) {
+  return term.length > 3 && term.endsWith("s") && !term.endsWith("ss") ? term.slice(0, -1) : term;
+}
+
+/**
+ * Products matching every term of `query`, best matches first: terms found in
+ * the name rank above category/colour matches, which rank above matches in the
+ * description and details. An empty query matches nothing.
+ */
+export function searchProducts(products: Product[], query: string): Product[] {
+  const terms = normalize(query).split(" ").filter(Boolean).map(stem);
+  if (terms.length === 0) return [];
+
+  const scored = products.flatMap((product, index) => {
+    const name = normalize(product.name);
+    const meta = normalize(`${product.category} ${product.color} ${product.reference}`);
+    const body = normalize(`${product.description} ${product.details.join(" ")}`);
+
+    let score = 0;
+    for (const term of terms) {
+      if (name.includes(term)) score += 3;
+      else if (meta.includes(term)) score += 2;
+      else if (body.includes(term)) score += 1;
+      else return [];
+    }
+    return [{ product, score, index }];
+  });
+
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map((s) => s.product);
+}
