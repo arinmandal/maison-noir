@@ -26,6 +26,33 @@ export const auth = betterAuth({
     // In-memory counters reset per serverless instance; keep them in Postgres instead.
     storage: "database",
   },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+    // Sign-up creates a session straight away.
+    autoSignIn: true,
+    // No email provider yet; revisit together with password reset.
+    requireEmailVerification: false,
+  },
+  session: {
+    // Persistent sessions: 30 days, refreshed (sliding) at most once a day.
+    // No cookieCache: every check reads the DB, so sign-out and role changes apply at once.
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+  },
+  user: {
+    additionalFields: {
+      // "customer" | "admin". input: false, so sign-up and update-user can't set it;
+      // promote with `npm run auth:set-role`.
+      role: {
+        type: "string",
+        required: true,
+        defaultValue: "customer",
+        input: false,
+      },
+    },
+  },
   account: {
     // Encrypt OAuth access/refresh tokens at rest once social sign-in is added.
     encryptOAuthTokens: true,
@@ -35,3 +62,4 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+export type Role = "customer" | "admin";
