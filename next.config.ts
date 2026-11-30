@@ -6,17 +6,23 @@ const isDev = process.env.NODE_ENV === "development";
  * Static CSP (no nonces): pages are prerendered, and nonces would force
  * dynamic rendering. React needs 'unsafe-eval' in development only.
  * Images are served through /_next/image, so img-src 'self' covers Unsplash.
+ * Razorpay Standard Checkout (`/checkout`) loads its script from
+ * checkout.razorpay.com and renders its modal in an iframe from api.razorpay.com
+ * (hosts aren't documented by Razorpay: re-check console CSP errors in test mode).
  */
+const razorpay = "https://checkout.razorpay.com https://api.razorpay.com";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${razorpay} https://lumberjack.razorpay.com`,
+  `frame-src ${razorpay}`,
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self' ${razorpay}`,
   "frame-ancestors 'none'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");

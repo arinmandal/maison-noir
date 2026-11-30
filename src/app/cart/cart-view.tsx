@@ -52,10 +52,16 @@ export function CartView({ cart }: { cart: Cart }) {
               <dd>Complimentary</dd>
             </div>
           </dl>
-          <p className="text-caption text-muted">Taxes are calculated at checkout.</p>
-          <button type="button" className="btn btn-primary btn-lg btn-block" disabled>
-            Checkout coming soon
-          </button>
+          <p className="text-caption text-muted">Sign in at checkout to add your shipping address and pay securely.</p>
+          {cart.itemCount > 0 ? (
+            <Link href="/checkout" className="btn btn-primary btn-lg btn-block">
+              Checkout
+            </Link>
+          ) : (
+            <button type="button" className="btn btn-primary btn-lg btn-block" disabled>
+              Checkout
+            </button>
+          )}
           <Link href="/collections/new" className="link-muted self-center text-body-sm">
             Continue shopping
           </Link>
