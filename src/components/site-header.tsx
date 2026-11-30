@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCartCount } from "@/components/cart-count";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
 import { SearchForm } from "@/components/search-form";
 
@@ -16,6 +17,7 @@ const nav = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const cartCount = useCartCount();
 
   useEffect(() => {
     if (!open) return;
@@ -90,8 +92,20 @@ export function SiteHeader() {
           <Link href="/account" className="btn-icon hidden sm:inline-flex" aria-label="Account">
             <UserIcon />
           </Link>
-          <Link href="/cart" className="btn-icon" aria-label="Shopping bag, 0 items">
+          <Link
+            href="/cart"
+            className="btn-icon relative"
+            aria-label={`Shopping bag, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+          >
             <BagIcon />
+            {cartCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[0.625rem] leading-none text-paper tabular-nums"
+              >
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
           </Link>
         </div>
       </div>
