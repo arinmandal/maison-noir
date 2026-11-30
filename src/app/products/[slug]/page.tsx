@@ -18,6 +18,14 @@ import { getProduct, getProductSlugs, getRelatedProducts } from "@/lib/products"
  */
 export const ensureStatic = "navigation";
 
+/**
+ * `params` is awaited at the top (not inside Suspense) on purpose, so unknown
+ * slugs get a real 404. That ties the App Shell to the URL, which Partial
+ * Prefetching's instant-navigation check flags; every known slug is
+ * prerendered by `generateStaticParams`, so opt this segment out of it.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
   return (await getProductSlugs()).map((slug) => ({ slug }));
 }
