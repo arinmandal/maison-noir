@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -26,7 +27,8 @@ const timestamps = {
 };
 
 /**
- * pending: created when the customer presses Pay; no stock is held.
+ * pending: created when the customer presses Pay; no stock is held. Never
+ *   auto-cancelled: Razorpay can still capture a late payment for it.
  * paid: confirmed server-side (payment signature or `order.paid` webhook).
  * cancelled: the Razorpay order could not be created.
  */
@@ -41,7 +43,7 @@ export const orders = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     status: orderStatus("status").notNull().default("pending"),
     currency: text("currency").notNull(),
-    /** Integer minor units (paise), computed on the server from live DB prices. */
+    /** Integer minor units (cents), computed on the server from live DB prices. */
     subtotalCents: integer("subtotal_cents").notNull(),
     totalCents: integer("total_cents").notNull(),
     shippingAddress: jsonb("shipping_address").$type<ShippingAddress>().notNull(),
@@ -82,6 +84,10 @@ export const orderItems = pgTable(
   },
   (t) => [
     index("order_items_order_id_idx").on(t.orderId),
+    // One row per (product, size): the stock decrement in `markOrderPaid` joins on it.
+    unique("order_items_order_product_size_unique")
+      .on(t.orderId, t.productId, t.size)
+      .nullsNotDistinct(),
     check("order_items_unit_price_cents_nonnegative", sql`${t.unitPriceCents} >= 0`),
     check("order_items_quantity_positive", sql`${t.quantity} >= 1`),
   ],
@@ -100,4 +106,6 @@ export const ordersRelations = relations(orders, ({ many }) => ({
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+  /** Live product (null once deleted): only for display extras like the image, never prices. */
+  product: one(products, { fields: [orderItems.productId], references: [products.id] }),
 }));

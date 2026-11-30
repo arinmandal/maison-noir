@@ -1,0 +1,1 @@
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_product_size_unique" UNIQUE NULLS NOT DISTINCT("order_id","product_id","size");

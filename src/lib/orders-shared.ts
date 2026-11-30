@@ -3,10 +3,13 @@
  * Server-side order logic (DB, payment confirmation) lives in `src/lib/orders.ts`.
  */
 
-/** The single currency the store charges in. Amounts are integer minor units (paise). */
-export const STORE_CURRENCY = "INR";
+/**
+ * The single currency the store charges in (Razorpay international payments).
+ * Amounts are integer minor units (cents), matching `formatPrice` in `catalog.ts`.
+ */
+export const STORE_CURRENCY = "USD";
 
-/** Razorpay's minimum order amount: ₹1.00. */
+/** Razorpay's minimum order amount: 100 minor units ($1.00). */
 export const MIN_ORDER_CENTS = 100;
 
 export type OrderStatus = "pending" | "paid" | "cancelled";
