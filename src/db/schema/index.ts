@@ -3,3 +3,4 @@
 // re-run it after changing auth plugins, then `db:generate` + `db:migrate`.
 export * from "./auth";
 export * from "./catalog";
+export * from "./orders";

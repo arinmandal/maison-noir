@@ -1,0 +1,79 @@
+/**
+ * Order types, constants and pure helpers, safe to import from Client Components.
+ * Server-side order logic (DB, payment confirmation) lives in `src/lib/orders.ts`.
+ */
+
+/** The single currency the store charges in. Amounts are integer minor units (paise). */
+export const STORE_CURRENCY = "INR";
+
+/** Razorpay's minimum order amount: ₹1.00. */
+export const MIN_ORDER_CENTS = 100;
+
+export type OrderStatus = "pending" | "paid" | "cancelled";
+
+export type ShippingAddress = {
+  name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postalCode: string;
+};
+
+const LIMITS: Record<keyof ShippingAddress, number> = {
+  name: 80,
+  phone: 20,
+  line1: 120,
+  line2: 120,
+  city: 60,
+  state: 60,
+  postalCode: 12,
+};
+
+const LABELS: Record<keyof ShippingAddress, string> = {
+  name: "Full name",
+  phone: "Phone number",
+  line1: "Address",
+  line2: "Apartment, suite",
+  city: "City",
+  state: "State",
+  postalCode: "PIN code",
+};
+
+export type AddressErrors = Partial<Record<keyof ShippingAddress, string>>;
+
+/**
+ * Validates untrusted input into a clean address. Used on the server (the
+ * source of truth) and in the browser (for instant feedback only).
+ */
+export function parseAddress(
+  input: unknown,
+): { ok: true; address: ShippingAddress } | { ok: false; errors: AddressErrors } {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const errors: AddressErrors = {};
+  const address = {} as ShippingAddress;
+
+  for (const key of Object.keys(LIMITS) as (keyof ShippingAddress)[]) {
+    const value = typeof raw[key] === "string" ? (raw[key] as string).trim().replace(/\s+/g, " ") : "";
+    if (!value && key !== "line2") errors[key] = `${LABELS[key]} is required.`;
+    else if (value.length > LIMITS[key]) errors[key] = `${LABELS[key]} is too long.`;
+    address[key] = value;
+  }
+  if (address.phone && !/^\+?[0-9 ()-]{7,20}$/.test(address.phone)) {
+    errors.phone = "Enter a valid phone number.";
+  }
+  if (address.postalCode && !/^[0-9]{6}$/.test(address.postalCode)) {
+    errors.postalCode = "Enter a 6-digit PIN code.";
+  }
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, address };
+}
+
+export const ADDRESS_LABELS = LABELS;
+
+/** Customer-facing wording for an order's state. */
+export function orderStatusLabel(status: OrderStatus, stockConflict = false) {
+  if (status === "paid") return stockConflict ? "Paid, needs attention" : "Paid";
+  if (status === "cancelled") return "Cancelled";
+  return "Payment not completed";
+}
