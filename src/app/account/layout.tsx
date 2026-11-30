@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AccountNav } from "./account-nav";
+import { Suspense } from "react";
+import { AccountNav, AccountNavLinks } from "./account-nav";
 
 /**
  * Account shell: breadcrumb and section navigation. It must not read the
@@ -25,7 +26,9 @@ export default function AccountLayout({ children }: LayoutProps<"/account">) {
 
       <div className="container-page pb-section">
         <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 lg:pt-4">
-          <AccountNav />
+          <Suspense fallback={<AccountNavLinks pathname={null} />}>
+            <AccountNav />
+          </Suspense>
           <div className="min-w-0">{children}</div>
         </div>
       </div>

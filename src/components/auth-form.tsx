@@ -238,7 +238,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
   );
 }
 
-function Field({
+export function Field({
   id,
   label,
   hint,
@@ -290,7 +290,7 @@ function Field({
   );
 }
 
-function Spinner() {
+export function Spinner() {
   return (
     <svg
       className="size-4 animate-spin"
