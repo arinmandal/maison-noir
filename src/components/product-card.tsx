@@ -1,8 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HeartIcon } from "@/components/icons";
+import { StockBadge } from "@/components/stock-badge";
 import { formatPrice, stockStatus, unitsInStock, type Product } from "@/lib/catalog";
 
+/**
+ * Catalog card. Availability uses the shared `stockStatus` rules: sold out
+ * replaces the badge and dims the image; running low (at or below
+ * LOW_STOCK_THRESHOLD units across all sizes) adds the "Only N left" line.
+ */
 export function ProductCard({
   product,
   sizes = "(min-width: 80rem) 25vw, (min-width: 48rem) 33vw, 50vw",
@@ -11,7 +17,9 @@ export function ProductCard({
   sizes?: string;
 }) {
   const [image] = product.images;
-  const soldOut = stockStatus(unitsInStock(product)) === "out_of_stock";
+  const units = unitsInStock(product);
+  const status = stockStatus(units);
+  const soldOut = status === "out_of_stock";
   const badge = soldOut ? "Sold out" : product.badge;
 
   return (
@@ -43,6 +51,7 @@ export function ProductCard({
           </Link>
         </h3>
         <p className="text-body-sm text-muted">{formatPrice(product.price)}</p>
+        {status === "low_stock" && <StockBadge status={status} units={units} className="mt-1" />}
       </div>
     </article>
   );

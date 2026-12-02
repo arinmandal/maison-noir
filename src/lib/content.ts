@@ -7,6 +7,9 @@
 import type { Collection } from "@/lib/catalog";
 import { unsplash } from "@/lib/unsplash";
 
+/** Client Services phone line, shown wherever a customer may need a person. */
+export const CLIENT_SERVICES = { label: "+1 (800) 555-0199", href: "tel:+18005550199" };
+
 export const images = {
   hero: unsplash("1485968579580-b6d095142e6e"),
   quietSeason: unsplash("1558769132-cb1aea458c5e"),
