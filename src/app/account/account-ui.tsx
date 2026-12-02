@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /** Shared, presentational pieces for the account pages. */
 
-export const CLIENT_SERVICES = { label: "+1 (800) 555-0199", href: "tel:+18005550199" };
+export { CLIENT_SERVICES } from "@/lib/content";
 
 export const memberSince = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 

@@ -252,3 +252,43 @@ export async function isWebhookEventProcessed(eventId: string) {
 export async function recordWebhookEvent(eventId: string, event: string) {
   await db.insert(webhookEvents).values({ id: eventId, event }).onConflictDoNothing();
 }
+
+/**
+ * Admin: the newest orders, optionally by status, with the customer's email
+ * and the line snapshot (for item counts). Uncached: always live.
+ * Only call after `requireAdmin()`.
+ */
+export function listOrdersForAdmin({
+  status,
+  stockConflict,
+  limit = 100,
+}: {
+  status?: (typeof orders.status.enumValues)[number];
+  /** Only paid orders that couldn't be decremented (oversold): need a restock or refund. */
+  stockConflict?: boolean;
+  limit?: number;
+} = {}) {
+  return db.query.orders.findMany({
+    where: and(
+      status ? eq(orders.status, status) : undefined,
+      stockConflict ? eq(orders.stockConflict, true) : undefined,
+    ),
+    orderBy: desc(orders.createdAt),
+    limit,
+    with: {
+      items: { columns: { quantity: true } },
+      user: { columns: { email: true, name: true } },
+    },
+  });
+}
+
+/** Admin: any customer's order, with its customer and line snapshot. Only call after `requireAdmin()`. */
+export function getOrderForAdmin(orderId: string) {
+  return db.query.orders.findFirst({
+    where: eq(orders.id, orderId),
+    with: {
+      items: { with: { product: { columns: { images: true } } } },
+      user: { columns: { id: true, email: true, name: true } },
+    },
+  });
+}

@@ -100,8 +100,10 @@ export const webhookEvents = pgTable("webhook_events", {
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const ordersRelations = relations(orders, ({ many }) => ({
+export const ordersRelations = relations(orders, ({ one, many }) => ({
   items: many(orderItems),
+  /** The customer, for admin views (email and name only). */
+  user: one(user, { fields: [orders.userId], references: [user.id] }),
 }));
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
