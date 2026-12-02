@@ -135,7 +135,7 @@ export function getOrderForUser(orderId: string, userId: string) {
  * Paid orders, plus unpaid ones from the last `pendingWindowMs` (while a late
  * payment could still arrive). Cancelled orders were never payable: hidden.
  */
-export function listOrdersForUser(userId: string, pendingWindowMs: number) {
+export function listOrdersForUser(userId: string, pendingWindowMs: number, limit = 50) {
   return db.query.orders.findMany({
     where: and(
       eq(orders.userId, userId),
@@ -148,7 +148,7 @@ export function listOrdersForUser(userId: string, pendingWindowMs: number) {
       ),
     ),
     orderBy: desc(orders.createdAt),
-    limit: 50,
+    limit,
     with: { items: true },
   });
 }
