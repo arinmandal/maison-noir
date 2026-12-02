@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRightIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import { featuredCollections, images, LEATHER_GOODS_SLUGS, NEW_ARRIVAL_SLUGS } from "@/lib/content";
@@ -143,12 +142,8 @@ function EditorialStory() {
               to be worn for decades rather than seasons.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/collections/knitwear" className="btn btn-primary">
+              <Link href="/collections/women" className="btn btn-primary">
                 Discover the Edit
-              </Link>
-              <Link href="/stories/quiet-season" className="btn btn-ghost">
-                Read the story
-                <ArrowRightIcon width={16} height={16} />
               </Link>
             </div>
           </div>

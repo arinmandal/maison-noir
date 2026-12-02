@@ -1,65 +1,78 @@
 import Link from "next/link";
 
-const columns = [
+import { NewsletterForm } from "@/components/newsletter-form";
+import { CLIENT_SERVICES } from "@/lib/content";
+
+/** Footer entries; ones without `href` have no page yet and render as plain text. */
+type FooterLink = { label: string; href?: string };
+
+const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: "Client Services",
-    links: ["Contact us", "Track an order", "Shipping", "Returns & exchanges", "Care guide"],
+    links: [
+      { label: "Contact us", href: CLIENT_SERVICES.href },
+      { label: "Track an order", href: "/account/orders" },
+      { label: "Shipping" },
+      { label: "Returns & exchanges" },
+      { label: "Care guide" },
+    ],
   },
   {
     title: "The Maison",
-    links: ["Our story", "Savoir-faire", "Sustainability", "Careers", "Press"],
+    links: [
+      { label: "Our story" },
+      { label: "Savoir-faire" },
+      { label: "Sustainability" },
+      { label: "Careers" },
+      { label: "Press" },
+    ],
   },
   {
     title: "Shop",
-    links: ["Women", "Men", "Handbags", "Shoes", "Gifts"],
+    links: [
+      { label: "Women", href: "/collections/women" },
+      { label: "Men", href: "/collections/men" },
+      { label: "Handbags", href: "/collections/bags" },
+      { label: "Shoes", href: "/collections/shoes" },
+      { label: "Gifts", href: "/collections/gifts" },
+    ],
   },
 ];
+
+function FooterLinkItem({ link, className }: { link: FooterLink; className: string }) {
+  if (!link.href) return <span className={className}>{link.label}</span>;
+  // `tel:` links aren't routes: a plain anchor, not next/link.
+  if (!link.href.startsWith("/")) {
+    return (
+      <a href={link.href} className={`link-muted ${className}`}>
+        {link.label}
+      </a>
+    );
+  }
+  return (
+    <Link href={link.href} className={`link-muted ${className}`}>
+      {link.label}
+    </Link>
+  );
+}
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-canvas">
       <div className="container-page section grid gap-12 lg:grid-cols-[1.2fr_2fr]">
-        <form className="flex max-w-narrow flex-col gap-4" action="#">
-          <h2 className="eyebrow">Newsletter</h2>
-          <p className="text-body-sm text-muted">
-            Be the first to hear about new collections, private sales and stories from the
-            atelier.
-          </p>
-          <div className="flex border-b border-ink">
-            <label htmlFor="newsletter-email" className="sr-only">
-              Email address
-            </label>
-            <input
-              id="newsletter-email"
-              type="email"
-              required
-              placeholder="Email address"
-              autoComplete="email"
-              className="min-w-0 flex-1 bg-transparent py-3 text-body-sm outline-none placeholder:text-subtle"
-            />
-            <button type="submit" className="eyebrow link-reveal self-center">
-              Subscribe
-            </button>
-          </div>
-          <p className="text-caption text-subtle">
-            By subscribing you agree to our{" "}
-            <Link href="/privacy" className="link">
-              privacy policy
-            </Link>
-            .
-          </p>
-        </form>
+        <NewsletterForm />
 
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title} className="flex flex-col gap-4">
               <h2 className="eyebrow">{col.title}</h2>
               <ul className="flex flex-col gap-2.5">
-                {col.links.map((label) => (
-                  <li key={label}>
-                    <Link href="#" className="link-muted text-body-sm">
-                      {label}
-                    </Link>
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <FooterLinkItem
+                      link={link}
+                      className={`text-body-sm ${link.href ? "" : "text-muted"}`}
+                    />
                   </li>
                 ))}
               </ul>
@@ -71,26 +84,10 @@ export function SiteFooter() {
       <div className="container-page flex flex-col gap-4 border-t border-line py-6 text-caption text-muted sm:flex-row sm:items-center sm:justify-between">
         <p className="tracking-[0.35em] text-ink uppercase">Maison Noir</p>
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          <li>
-            <Link href="#" className="link-muted">
-              Ship to: United States
-            </Link>
-          </li>
-          <li>
-            <Link href="/legal" className="link-muted">
-              Legal notice
-            </Link>
-          </li>
-          <li>
-            <Link href="/privacy" className="link-muted">
-              Privacy
-            </Link>
-          </li>
-          <li>
-            <Link href="/accessibility" className="link-muted">
-              Accessibility
-            </Link>
-          </li>
+          <li>Ship to: United States</li>
+          <li>Legal notice</li>
+          <li>Privacy</li>
+          <li>Accessibility</li>
         </ul>
       </div>
     </footer>

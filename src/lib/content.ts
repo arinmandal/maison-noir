@@ -17,9 +17,10 @@ export const images = {
   gifting: unsplash("1490481651871-ab68de25d43d"),
 };
 
+/** Editorial tiles; each `slug` must be a real category (`/collections/[slug]`). */
 export const featuredCollections: Collection[] = [
-  { slug: "tailoring", title: "The Art of Tailoring", eyebrow: "Men's collection", image: images.tailoring },
-  { slug: "leather", title: "Leather, Reimagined", eyebrow: "The leather edit", image: unsplash("1520975954732-35dd22299614") },
+  { slug: "men", title: "The Art of Tailoring", eyebrow: "Men's collection", image: images.tailoring },
+  { slug: "bags", title: "Leather, Reimagined", eyebrow: "The leather edit", image: unsplash("1520975954732-35dd22299614") },
 ];
 
 /** Product slugs for the home page rails, in display order. */

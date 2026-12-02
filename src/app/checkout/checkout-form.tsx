@@ -8,7 +8,7 @@ import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { Field, Spinner } from "@/components/auth-form";
 import { notifyCartChange } from "@/components/cart-count";
-import type { Cart, CartLine } from "@/lib/cart-shared";
+import { bagSignature, type Cart, type CartLine } from "@/lib/cart-shared";
 import { formatPrice } from "@/lib/catalog";
 import {
   ADDRESS_LABELS,
@@ -76,8 +76,9 @@ const FIELDS: {
 /**
  * Shipping form, order summary and Razorpay Standard Checkout. Validation
  * here is for instant feedback only: `startCheckout` re-validates the
- * address, the bag and the total on the server. The subtotal sent along only
- * detects a price change since this page rendered; it is never charged.
+ * address, the bag and the total on the server. The subtotal and bag
+ * signature sent along only detect a change since this page rendered; they
+ * are never charged.
  */
 export function CheckoutForm({
   cart,
@@ -191,7 +192,7 @@ export function CheckoutForm({
     startTransition(async () => {
       let result;
       try {
-        result = await startCheckout(parsed.address, cart.subtotalCents);
+        result = await startCheckout(parsed.address, cart.subtotalCents, bagSignature(cart.lines));
       } catch {
         show({
           kind: "error",
@@ -202,6 +203,11 @@ export function CheckoutForm({
       }
       if (result.ok) {
         openRazorpay(result.session);
+      } else if (result.kind === "paid") {
+        // This bag was already paid for: show that order rather than charge again.
+        setStatus({ kind: "confirming" });
+        notifyCartChange();
+        router.replace(`/account/orders/${result.orderId}?confirming=1`);
       } else if (result.kind === "address") {
         setErrors(result.errors);
         setStatus({ kind: "idle" });

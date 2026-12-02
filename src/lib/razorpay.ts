@@ -93,6 +93,19 @@ export function createRazorpayOrder(input: {
   });
 }
 
+export function fetchRazorpayOrder(orderId: string) {
+  return call<RazorpayOrder>("GET", `/orders/${encodeURIComponent(orderId)}`);
+}
+
+/** Every payment attempt made against one Razorpay order. */
+export async function fetchRazorpayOrderPayments(orderId: string) {
+  const res = await call<{ items?: RazorpayPayment[] }>(
+    "GET",
+    `/orders/${encodeURIComponent(orderId)}/payments`,
+  );
+  return Array.isArray(res.items) ? res.items : [];
+}
+
 export function fetchRazorpayPayment(paymentId: string) {
   return call<RazorpayPayment>("GET", `/payments/${encodeURIComponent(paymentId)}`);
 }

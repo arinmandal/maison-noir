@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useCartCount } from "@/components/cart-count";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
 import { SearchForm } from "@/components/search-form";
+import { CLIENT_SERVICES } from "@/lib/content";
 
 const nav = [
   { href: "/collections/new", label: "New In" },
@@ -151,9 +152,9 @@ export function SiteHeader() {
             <Link href="/account" className="btn btn-secondary btn-block" onClick={() => setOpen(false)}>
               Account
             </Link>
-            <Link href="/contact" className="link-muted text-body-sm" onClick={() => setOpen(false)}>
-              Client services: +1 (800) 555-0199
-            </Link>
+            <a href={CLIENT_SERVICES.href} className="link-muted text-body-sm">
+              Client services: {CLIENT_SERVICES.label}
+            </a>
           </div>
         </nav>
       )}

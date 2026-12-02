@@ -41,8 +41,11 @@ const LABELS: Record<keyof ShippingAddress, string> = {
   line2: "Apartment, suite",
   city: "City",
   state: "State",
-  postalCode: "PIN code",
+  postalCode: "ZIP / PIN code",
 };
+
+/** A US ZIP (12345 or 12345-6789) or an Indian PIN code (6 digits). */
+const POSTAL_CODE_RE = /^(?:[0-9]{5}(?:-[0-9]{4})?|[0-9]{6})$/;
 
 export type AddressErrors = Partial<Record<keyof ShippingAddress, string>>;
 
@@ -66,13 +69,17 @@ export function parseAddress(
   if (address.phone && !/^\+?[0-9 ()-]{7,20}$/.test(address.phone)) {
     errors.phone = "Enter a valid phone number.";
   }
-  if (address.postalCode && !/^[0-9]{6}$/.test(address.postalCode)) {
-    errors.postalCode = "Enter a 6-digit PIN code.";
+  if (address.postalCode && !POSTAL_CODE_RE.test(address.postalCode)) {
+    errors.postalCode = "Enter a 5-digit ZIP code or a 6-digit PIN code.";
   }
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, address };
 }
 
 export const ADDRESS_LABELS = LABELS;
+
+export function sameAddress(a: ShippingAddress, b: ShippingAddress) {
+  return (Object.keys(LIMITS) as (keyof ShippingAddress)[]).every((k) => a[k] === b[k]);
+}
 
 /** Customer-facing wording for an order's state. */
 export function orderStatusLabel(status: OrderStatus, stockConflict = false) {

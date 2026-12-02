@@ -33,11 +33,11 @@ type Order = NonNullable<Awaited<ReturnType<typeof getOrderForUser>>>;
 
 /**
  * Order confirmation and status. Everything shown comes from the order as
- * stored: this page never changes it. An order is "paid" only once the
- * server verified the payment (Checkout signature + Razorpay API, or the
- * signed `order.paid` webhook). Arriving from checkout (`?confirming=1`)
- * with the order still pending shows "Confirming" and polls until the
- * server-side state catches up.
+ * stored: rendering this page never changes it. An order is "paid" only once
+ * the server verified the payment (Checkout signature + Razorpay API, the
+ * signed `order.paid` webhook, or `checkOrderPayment` asking Razorpay's API).
+ * Arriving from checkout (`?confirming=1`) with the order still pending shows
+ * "Confirming" and polls `checkOrderPayment` until the order is paid.
  */
 export default function OrderPage({ params, searchParams }: PageProps<"/account/orders/[id]">) {
   return (
@@ -239,7 +239,7 @@ function describe(
             usually takes a few seconds, and you won&apos;t be charged twice. You can leave this
             page: the order will update on its own.
           </p>
-          <RefreshButton />
+          <RefreshButton orderId={order.id} />
         </>
       ),
       statusLabel: "Confirming payment",

@@ -43,6 +43,20 @@ export function lineKey(productId: string, size: string | null) {
   return `${productId}:${size ?? ""}`;
 }
 
+/**
+ * Order-independent fingerprint of what a bag contains (product, size,
+ * quantity, unit price). Checkout sends the one it rendered so the server can
+ * refuse if the bag changed in any way, not only when the total differs.
+ */
+export function bagSignature(
+  lines: Pick<CartLine, "productId" | "size" | "quantity" | "unitPriceCents">[],
+): string {
+  return lines
+    .map((l) => `${lineKey(l.productId, l.size)}:${l.quantity}:${l.unitPriceCents}`)
+    .sort()
+    .join("|");
+}
+
 /** Total units in a raw `document.cookie` string; 0 for anything malformed. */
 export function countFromCookie(cookieHeader: string): number {
   const raw = cookieHeader

@@ -4,30 +4,44 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { Spinner } from "@/components/auth-form";
+import { checkOrderPayment } from "@/app/checkout/actions";
 
 const INTERVAL_MS = 3000;
 const MAX_AUTO_CHECKS = 20; // about a minute
 
 /**
- * Shown while an order is pending. Re-renders the page every few seconds so
- * a webhook-confirmed payment appears without a manual reload; after about a
- * minute it stops and leaves a manual "Check again". Unmounts once the server
- * renders the order as paid.
+ * Shown while a just-paid order is pending. Every few seconds it asks the
+ * server to check the payment with Razorpay (`checkOrderPayment`, which
+ * records a captured payment even if the webhook never arrives), then
+ * re-renders the page. After about a minute it stops and leaves a manual
+ * "Check again". Unmounts once the server renders the order as paid.
  */
-export function RefreshButton() {
+export function RefreshButton({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [checks, setChecks] = useState(0);
   const auto = checks < MAX_AUTO_CHECKS;
 
+  function check() {
+    startTransition(async () => {
+      try {
+        await checkOrderPayment(orderId);
+      } catch {
+        // Offline or a server error: the page refresh below still shows the stored state.
+      }
+      router.refresh();
+    });
+  }
+
   useEffect(() => {
     if (!auto) return;
     const timer = setTimeout(() => {
-      startTransition(() => router.refresh());
+      check();
       setChecks((c) => c + 1);
     }, INTERVAL_MS);
     return () => clearTimeout(timer);
-  }, [auto, checks, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `check` only closes over stable values
+  }, [auto, checks]);
 
   if (auto) {
     return (
@@ -46,7 +60,7 @@ export function RefreshButton() {
         type="button"
         className="btn btn-secondary btn-sm self-start"
         disabled={pending}
-        onClick={() => startTransition(() => router.refresh())}
+        onClick={check}
       >
         {pending ? "Checking…" : "Check again"}
       </button>

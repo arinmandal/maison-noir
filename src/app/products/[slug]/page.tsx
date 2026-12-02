@@ -112,8 +112,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               </Disclosure>
               <Disclosure title="Gifting">
                 <p>
-                  Every order arrives in our signature black box, ribboned by hand. Add a
-                  handwritten card at checkout.
+                  Every order arrives in our signature black box, ribboned by hand.
                 </p>
               </Disclosure>
             </div>

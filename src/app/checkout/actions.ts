@@ -1,7 +1,7 @@
 "use server";
 
 import { getCart, readCartCookie, writeCartCookie } from "@/lib/cart";
-import { lineKey } from "@/lib/cart-shared";
+import { bagSignature, lineKey } from "@/lib/cart-shared";
 import {
   attachRazorpayOrder,
   cancelUnsubmittedOrder,
@@ -12,9 +12,17 @@ import {
   markOrderPaid,
   updatePendingAddress,
 } from "@/lib/orders";
-import { MIN_ORDER_CENTS, STORE_CURRENCY, parseAddress, type AddressErrors } from "@/lib/orders-shared";
+import {
+  MIN_ORDER_CENTS,
+  STORE_CURRENCY,
+  parseAddress,
+  sameAddress,
+  type AddressErrors,
+} from "@/lib/orders-shared";
 import {
   createRazorpayOrder,
+  fetchRazorpayOrder,
+  fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
   isRazorpayId,
   razorpayKeyId,
@@ -46,11 +54,14 @@ export type CheckoutSession = {
 export type StartCheckoutResult =
   | { ok: true; session: CheckoutSession }
   | { ok: false; kind: "address"; errors: AddressErrors }
-  | { ok: false; kind: "changed" | "error"; message: string };
+  | { ok: false; kind: "changed" | "error"; message: string }
+  /** Razorpay already holds a payment for this bag: show that order instead of charging again. */
+  | { ok: false; kind: "paid"; orderId: string };
 
 export async function startCheckout(
   address: unknown,
   expectedTotalCents: unknown,
+  expectedBag: unknown,
 ): Promise<StartCheckoutResult> {
   const user = await requireUser("/checkout");
 
@@ -70,11 +81,13 @@ export async function startCheckout(
       message: "Availability changed for something in your bag. Please review it before paying.",
     };
   }
-  if (cart.subtotalCents !== expectedTotalCents) {
+  // Compare the whole bag, not just the total: a different item or size at
+  // the same price must not be charged without the customer seeing it.
+  if (cart.subtotalCents !== expectedTotalCents || bagSignature(cart.lines) !== expectedBag) {
     return {
       ok: false,
       kind: "changed",
-      message: "Your bag changed since this page loaded (a price or quantity is different). Please review the new total before paying.",
+      message: "Your bag changed since this page loaded (an item, size, price or quantity is different). Please review it before paying.",
     };
   }
   const totalCents = cart.subtotalCents;
@@ -88,7 +101,35 @@ export async function startCheckout(
 
   const reusable = await findReusablePendingOrder(user.id, cart.lines, totalCents);
   if (reusable?.razorpayOrderId) {
-    await updatePendingAddress(reusable.id, parsed.address);
+    // Razorpay may already hold a payment we haven't recorded (webhook delayed
+    // or unreachable): never reopen a paid order or change where it ships.
+    let rzpStatus: string;
+    try {
+      rzpStatus = (await fetchRazorpayOrder(reusable.razorpayOrderId)).status;
+    } catch (error) {
+      console.error("[checkout] Razorpay order fetch failed", reusable.id, error);
+      return {
+        ok: false,
+        kind: "error",
+        message: "We couldn't start the payment. Please try again in a moment.",
+      };
+    }
+    if (rzpStatus === "paid") {
+      await settleFromRazorpay({ ...reusable, razorpayOrderId: reusable.razorpayOrderId });
+      await removeOrderedLines(reusable.items);
+      return { ok: false, kind: "paid", orderId: reusable.id };
+    }
+    if (rzpStatus !== "created" && rzpStatus !== "attempted") {
+      console.error("[checkout] unexpected Razorpay order status", reusable.id, rzpStatus);
+      return {
+        ok: false,
+        kind: "error",
+        message: "We couldn't start the payment. Please try again in a moment.",
+      };
+    }
+    if (!sameAddress(reusable.shippingAddress, parsed.address)) {
+      await updatePendingAddress(reusable.id, parsed.address);
+    }
     return {
       ok: true,
       session: {
@@ -196,7 +237,8 @@ export async function confirmPayment(
       } else if (payment.status === "captured") {
         await markOrderPaid(order.id, payment.id);
       }
-      // "authorized": Razorpay auto-captures; the webhook marks it paid.
+      // "authorized": Razorpay auto-captures moments later; the webhook, or
+      // the order page's `checkOrderPayment` poll, marks it paid.
     } catch (error) {
       // Signature is valid, so money moved: the webhook will settle it.
       console.error("[checkout] payment fetch failed; leaving it to the webhook", orderId, error);
@@ -205,6 +247,44 @@ export async function confirmPayment(
 
   await removeOrderedLines(order.items);
   return { ok: true, orderId: order.id };
+}
+
+/**
+ * Polled by the order page while a just-paid order is still pending. Asks
+ * Razorpay directly (server to server) whether the order has a captured
+ * payment matching our stored amount and currency, and records it. This
+ * covers payments captured after the Checkout handler ran when the webhook
+ * is late or can't reach the app (e.g. running locally). Never trusts the
+ * browser: it only takes our order id, scoped to the signed-in owner.
+ */
+export async function checkOrderPayment(orderId: unknown): Promise<void> {
+  const user = await requireUser("/account/orders");
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return;
+  const order = await getOrderForUser(orderId, user.id);
+  if (order?.status !== "pending" || !order.razorpayOrderId) return;
+  try {
+    await settleFromRazorpay({ ...order, razorpayOrderId: order.razorpayOrderId });
+  } catch (error) {
+    console.error("[checkout] payment check failed", orderId, error);
+  }
+}
+
+/** Marks the order paid if Razorpay holds a matching captured payment for it. */
+async function settleFromRazorpay(order: {
+  id: string;
+  razorpayOrderId: string;
+  totalCents: number;
+  currency: string;
+}) {
+  const payments = await fetchRazorpayOrderPayments(order.razorpayOrderId);
+  const captured = payments.find(
+    (p) =>
+      p.status === "captured" &&
+      p.order_id === order.razorpayOrderId &&
+      p.amount === order.totalCents &&
+      p.currency === order.currency,
+  );
+  if (captured) await markOrderPaid(order.id, captured.id);
 }
 
 /** Takes the purchased quantities out of the bag, keeping anything added since. */
